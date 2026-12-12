@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-br">
+
+<head>
+    <title>Chat STOMP</title>
+    <style>
+        body {
+            font-family: system-ui, Arial;
+            max-width: 800px;
+            margin: 2rem auto;
+        }
+
+        .row {
+            display: flex;
+            gap: .5rem;
+            margin: .5rem 0;
+        }
+
+        input,
+        button {
+            padding: .5rem;
+        }
+
+        #log {
+            border: 1px solid #ddd;
+            padding: 1rem;
+            height: 320px;
+            overflow: auto;
+        }
+
+        small {
+            color: #666;
+        }
+    </style>
+</head>
+
+<body>
+    <h2>Chat em tempo real (Spring + STOMP)</h2>
+    <div class="row">
+        <input id="username" placeholder="Seu nome" />
+        <button id="connectBtn">Conectar</button>
+        <button id="disconnectBtn" disabled>Desconectar</button>
+    </div>
+    <div class="row">
+        <input id="message" placeholder="Mensagem pública" />
+        <button id="sendPublicBtn" disabled>Enviar público</button>
+    </div>
+    <div id="log"></div>
+    <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+    <script>
+        let stomp = null;
+        let connected = false;
+        const log = (m) => {
+            const el = document.getElementById('log');
+            const p = document.createElement('div');
+            p.innerHTML = m;
+            el.appendChild(p);
+            el.scrollTop = el.scrollHeight;
+        }
+        function connect() {
+            const user = document.getElementById('username').value?.trim();
+            if (!user) { alert('Informe seu nome'); return; }
+            const wsUrl = "ws://localhost:8080/ws";
+            const ws = new WebSocket(wsUrl);
+            stomp = Stomp.over(ws);
+            stomp.connect({}, () => {
+                connected = true;
+                document.getElementById('connectBtn').disabled = true;
+                document.getElementById('disconnectBtn').disabled = false;
+                document.getElementById('sendPublicBtn').disabled = false;
+                stomp.subscribe('/topic/public', frame => {
+                    const msg = JSON.parse(frame.body);
+                    log(`<b>[${msg.tipoMensagem}]</b> ${msg.origem ?? ''}: ${msg.texto} <small>${msg.dataHora}</small>`);
+                });
+                stomp.send('/app/chat.join', {}, JSON.stringify({ origem: user }));
+                log(`<i>Conectado como ${user}</i>`);
+            }, (err) => {
+                log(`<span style="color:#c00">Erro de conexão: ${err}</span>`);
+            });
+        }
+        function disconnect() {
+            if (stomp && connected) {
+                const user = document.getElementById('username').value?.trim();
+                stomp.send('/app/chat.leave', {}, JSON.stringify({ origem: user }));
+                stomp.disconnect(() => log('<i>Desconectado </i>'));
+                connected = false;
+                document.getElementById('connectBtn').disabled = false;
+                document.getElementById('disconnectBtn').disabled = true;
+                document.getElementById('sendPublicBtn').disabled = true;
+            }
+        }
+        function sendPublic() {
+            const user = document.getElementById('username').value?.trim();
+            const texto = document.getElementById('message').value?.trim();
+            if (!texto) return;
+            stomp.send('/app/chat.send', {}, JSON.stringify({ origem: user, texto }));
+            document.getElementById('message').value = '';
+        }
+        document.getElementById('connectBtn').onclick = connect;
+        document.getElementById('disconnectBtn').onclick = disconnect;
+        document.getElementById('sendPublicBtn').onclick = sendPublic;
+    </script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+br\edu\iftm\tspi\sd\websocekts_exemplo\websocket\handler\ChatController.class
+br\edu\iftm\tspi\sd\websocekts_exemplo\websocket\handler\Mensagem.class
+br\edu\iftm\tspi\sd\websocekts_exemplo\websocket\handler\TipoMensagem.class
+br\edu\iftm\tspi\sd\websocekts_exemplo\WebsocektsExemploApplication.class
+br\edu\iftm\tspi\sd\websocekts_exemplo\websocket\config\WsConfig.class
